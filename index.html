@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BreatheSafe</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root {
+  --ink:#0f0f0f; --ink2:#3a3a3a; --ink3:#8a8a8a;
+  --paper:#f5f2ee; --paper2:#ece8e2; --paper3:#e2ddd7;
+  --line:rgba(0,0,0,0.08);
+  --good:#2d7a3a; --mod:#8a6a00; --usg:#b84a00;
+  --bad:#c0392b; --vbad:#7b2d8b; --haz:#4a0a0a;
+  --r:16px;
+}
+html { scroll-behavior:smooth; }
+body { font-family:'DM Sans',sans-serif; background:var(--paper); color:var(--ink); min-height:100vh; font-size:14px; }
+
+/* LOCATION SCREEN */
+#loc-screen { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 24px; }
+.loc-brand { font-family:'Instrument Serif',serif; font-size:44px; letter-spacing:-1.5px; margin-bottom:6px; }
+.loc-tag { font-size:13px; color:var(--ink3); margin-bottom:52px; font-weight:300; }
+.loc-card { width:100%; max-width:360px; background:#fff; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; margin-bottom:16px; }
+.loc-opt { padding:18px 20px; display:flex; align-items:center; gap:14px; cursor:pointer; transition:background .15s; border-bottom:1px solid var(--line); }
+.loc-opt:last-child { border-bottom:none; }
+.loc-opt:hover { background:var(--paper); }
+.loc-opt-icon { width:36px; height:36px; border-radius:9px; background:var(--paper2); display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+.loc-opt-title { font-size:14px; font-weight:500; margin-bottom:2px; }
+.loc-opt-sub { font-size:12px; color:var(--ink3); }
+.or-div { font-size:11px; color:var(--ink3); text-align:center; margin:4px 0 12px; letter-spacing:1px; text-transform:uppercase; max-width:360px; width:100%; }
+.srch-wrap { max-width:360px; width:100%; position:relative; }
+.srch-input { width:100%; background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:14px 18px 14px 44px; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--ink); outline:none; transition:border-color .2s; }
+.srch-input:focus { border-color:var(--ink); }
+.srch-icon { position:absolute; left:15px; top:50%; transform:translateY(-50%); color:var(--ink3); font-size:17px; pointer-events:none; }
+.city-dd { position:absolute; top:calc(100% + 6px); left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; z-index:99; display:none; box-shadow:0 8px 24px rgba(0,0,0,.08); }
+.city-dd.open { display:block; }
+.city-row { padding:12px 18px; cursor:pointer; font-size:13px; border-bottom:1px solid var(--line); transition:background .1s; display:flex; justify-content:space-between; align-items:center; }
+.city-row:last-child { border-bottom:none; }
+.city-row:hover { background:var(--paper); }
+.city-aqi { font-family:'Geist Mono',monospace; font-size:12px; font-weight:500; }
+.gps-msg { display:none; flex-direction:column; align-items:center; gap:10px; padding:24px; font-size:13px; color:var(--ink3); }
+.spinner { width:22px; height:22px; border:2px solid var(--paper3); border-top-color:var(--ink); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* APP */
+#app { display:none; max-width:420px; margin:0 auto; padding:0 0 72px; }
+
+/* Header */
+.hdr { display:flex; align-items:center; justify-content:space-between; padding:20px 20px 14px; }
+.hdr-brand { font-family:'Instrument Serif',serif; font-size:24px; letter-spacing:-.5px; }
+.hdr-loc { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--ink3); background:none; border:none; cursor:pointer; font-family:'DM Sans',sans-serif; padding:4px 0; }
+.hdr-loc:hover { color:var(--ink); }
+
+/* AQI hero */
+.aqi-block { margin:0 20px 18px; padding:22px; background:var(--ink); color:var(--paper); border-radius:var(--r); position:relative; overflow:hidden; }
+.aqi-block::after { content:''; position:absolute; right:-40px; top:-40px; width:180px; height:180px; border-radius:50%; background:rgba(255,255,255,.03); pointer-events:none; }
+.aqi-loc-row { font-size:11px; color:rgba(255,255,255,.4); margin-bottom:18px; font-family:'Geist Mono',monospace; display:flex; align-items:center; gap:5px; }
+.aqi-main { display:flex; align-items:flex-end; gap:14px; margin-bottom:14px; }
+.aqi-num { font-family:'Instrument Serif',serif; font-size:78px; line-height:1; letter-spacing:-3px; }
+.aqi-right { padding-bottom:6px; }
+.aqi-lbl { font-size:15px; font-weight:500; margin-bottom:3px; line-height:1.2; }
+.aqi-sub { font-size:12px; color:rgba(255,255,255,.4); line-height:1.4; }
+.aqi-segs { display:flex; gap:3px; margin-top:2px; }
+.seg { flex:1; height:3px; border-radius:2px; opacity:.3; transition:opacity .4s; }
+.seg.lit { opacity:1; }
+
+/* Chips */
+.chips { display:flex; gap:7px; padding:0 20px; overflow-x:auto; scrollbar-width:none; margin-bottom:20px; }
+.chips::-webkit-scrollbar { display:none; }
+.chip { display:flex; align-items:center; gap:5px; padding:6px 11px; background:#fff; border:1px solid var(--line); border-radius:30px; white-space:nowrap; font-size:12px; font-family:'Geist Mono',monospace; flex-shrink:0; }
+.cdot { width:6px; height:6px; border-radius:50%; }
+
+/* Section */
+.sec { margin:0 20px 20px; }
+.sec-lbl { font-size:11px; color:var(--ink3); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:10px; font-weight:500; }
+
+/* Card */
+.card { background:#fff; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }
+.crow { padding:15px 17px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; }
+.crow:last-child { border-bottom:none; }
+.rico { width:33px; height:33px; border-radius:9px; background:var(--paper2); display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+.rbody { flex:1; min-width:0; }
+.rtit { font-size:13px; font-weight:500; margin-bottom:2px; }
+.rsub { font-size:12px; color:var(--ink3); line-height:1.4; }
+.rval { font-family:'Geist Mono',monospace; font-size:13px; font-weight:500; flex-shrink:0; }
+
+/* MASK */
+.mask-card { background:#fff; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }
+.mask-top { padding:20px 18px 16px; border-bottom:1px solid var(--line); }
+.mask-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+.mask-name { font-family:'Instrument Serif',serif; font-size:22px; letter-spacing:-.5px; line-height:1.1; }
+.mbadge { font-size:11px; font-family:'Geist Mono',monospace; padding:4px 10px; border-radius:20px; font-weight:500; flex-shrink:0; margin-left:8px; margin-top:3px; }
+.b-best { background:#e8f5e9; color:#2d7a3a; }
+.b-ok   { background:#fff8e1; color:#8a6a00; }
+.b-crit { background:#fce4ec; color:#c0392b; }
+.mask-prot { display:flex; align-items:center; gap:14px; margin-bottom:16px; }
+.pcircle { width:62px; height:62px; border-radius:50%; background:var(--paper2); border:2px solid var(--paper3); display:flex; flex-direction:column; align-items:center; justify-content:center; flex-shrink:0; }
+.ppct { font-family:'Geist Mono',monospace; font-size:17px; font-weight:500; line-height:1; }
+.plbl { font-size:9px; color:var(--ink3); text-transform:uppercase; letter-spacing:.5px; }
+.pdesc { font-size:13px; line-height:1.5; color:var(--ink2); }
+.mask-bars { display:flex; flex-direction:column; gap:8px; }
+.mbar-row { display:flex; align-items:center; gap:10px; }
+.mbar-name { font-size:11px; color:var(--ink3); width:72px; flex-shrink:0; }
+.mbar-track { flex:1; height:4px; background:var(--paper2); border-radius:2px; overflow:hidden; }
+.mbar-fill { height:100%; border-radius:2px; background:var(--ink); }
+.mbar-val { font-family:'Geist Mono',monospace; font-size:11px; color:var(--ink3); width:30px; text-align:right; }
+.mask-alts { display:flex; gap:10px; padding:14px 18px; }
+.malt { flex:1; padding:12px; background:var(--paper); border-radius:10px; border:1px solid var(--line); }
+.malt-name { font-size:12px; font-weight:500; margin-bottom:4px; }
+.malt-pct { font-family:'Geist Mono',monospace; font-size:18px; font-weight:500; margin-bottom:4px; }
+.malt-note { font-size:11px; color:var(--ink3); line-height:1.4; }
+
+/* Tracker */
+.tracker { background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:18px; }
+.tracker-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+.t-time { font-family:'Instrument Serif',serif; font-size:46px; letter-spacing:-2px; line-height:1; }
+.t-time.run { animation:tpulse 2s infinite; }
+@keyframes tpulse { 0%,100%{opacity:1} 50%{opacity:.65} }
+.t-sub { font-size:11px; color:var(--ink3); margin-top:4px; font-family:'Geist Mono',monospace; }
+.tbtn { display:flex; align-items:center; gap:7px; padding:9px 15px; border-radius:30px; border:1px solid var(--line); background:none; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; transition:all .2s; }
+.tbtn.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+.tdot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+.tbtn.on .tdot { animation:pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.5)} }
+.exp-msg { font-size:13px; color:var(--ink2); line-height:1.5; padding:11px 13px; border-radius:9px; background:var(--paper); margin-top:12px; display:none; border-left:3px solid transparent; }
+.exp-msg.show { display:block; }
+.exp-msg.warn { border-left-color:#b84a00; background:#fff8f5; }
+.exp-msg.danger { border-left-color:#c0392b; background:#fff5f5; }
+.doses { margin-top:14px; display:flex; flex-direction:column; gap:8px; }
+.drow { display:flex; align-items:center; gap:10px; }
+.dname { font-size:11px; color:var(--ink3); font-family:'Geist Mono',monospace; width:42px; flex-shrink:0; }
+.dtrack { flex:1; height:3px; background:var(--paper2); border-radius:2px; overflow:hidden; }
+.dfill { height:100%; border-radius:2px; transition:width .9s; }
+.dpct { font-family:'Geist Mono',monospace; font-size:11px; color:var(--ink3); width:30px; text-align:right; flex-shrink:0; }
+
+/* Organs */
+.organs { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.otile { background:#fff; border:1px solid var(--line); border-radius:12px; padding:13px; transition:border-color .4s, background .4s; }
+.otile.rh { border-color:#f5c6c6; background:#fff9f9; }
+.otile.rm { border-color:#fdecc8; background:#fffbf6; }
+.oem { font-size:20px; margin-bottom:5px; }
+.oname { font-size:10px; color:var(--ink3); text-transform:uppercase; letter-spacing:.8px; margin-bottom:3px; }
+.orisk { font-size:13px; font-weight:500; }
+.obar { height:2px; background:var(--paper2); border-radius:2px; margin-top:7px; overflow:hidden; }
+.obfill { height:100%; border-radius:2px; transition:width 1.2s; }
+
+/* Hours */
+.hrs-wrap { background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:16px; }
+.hrs-chart { display:flex; align-items:flex-end; gap:3px; height:55px; margin-bottom:9px; }
+.hcol { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; }
+.hbar { width:100%; border-radius:3px 3px 0 0; min-height:3px; cursor:pointer; transition:opacity .2s; opacity:.7; }
+.hbar.now { opacity:1; outline:2px solid var(--ink); outline-offset:1px; }
+.hbar:hover { opacity:1; }
+.hlbl { font-size:9px; color:var(--ink3); font-family:'Geist Mono',monospace; }
+.btr { display:flex; align-items:center; justify-content:space-between; padding-top:10px; border-top:1px solid var(--line); }
+.btlbl { font-size:12px; color:var(--ink3); }
+.btval { font-size:13px; font-weight:500; font-family:'Geist Mono',monospace; }
+
+/* Recovery */
+.rstep { padding:15px 17px; border-bottom:1px solid var(--line); display:flex; gap:13px; }
+.rstep:last-child { border-bottom:none; }
+.rnum { width:21px; height:21px; border:1px solid var(--line); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-family:'Geist Mono',monospace; color:var(--ink3); flex-shrink:0; margin-top:1px; }
+.rtitle { font-size:13px; font-weight:500; margin-bottom:3px; }
+.rdesc { font-size:12px; color:var(--ink3); line-height:1.55; }
+.rtag { display:inline-block; margin-top:6px; font-size:10px; padding:2px 7px; border-radius:20px; font-family:'Geist Mono',monospace; background:var(--paper2); color:var(--ink3); }
+
+/* Profile opts */
+.popt { cursor:pointer; }
+.popt:hover { background:var(--paper); }
+.popt.sel { background:var(--paper); }
+.condbox { width:20px; height:20px; border:1.5px solid var(--line); border-radius:5px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; transition:all .2s; }
+.condbox.checked { background:var(--ink); border-color:var(--ink); color:#fff; }
+
+/* Nav */
+.bnav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:420px; background:rgba(245,242,238,.95); backdrop-filter:blur(12px); border-top:1px solid var(--line); display:flex; z-index:100; }
+.nbtn { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 0 14px; cursor:pointer; border:none; background:none; color:var(--ink3); font-family:'DM Sans',sans-serif; font-size:10px; font-weight:500; letter-spacing:.3px; transition:color .2s; }
+.nbtn .ni { font-size:18px; }
+.nbtn.active { color:var(--ink); }
+
+.screen { display:none; }
+.screen.active { display:block; }
+.fadein { animation:fi .4s ease; }
+@keyframes fi { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+</style>
+</head>
+<body>
+
+<!-- LOCATION SCREEN -->
+<div id="loc-screen">
+  <div class="loc-brand">BreatheSafe</div>
+  <div class="loc-tag">Know what air does to your body</div>
+
+  <div class="loc-card">
+    <div class="loc-opt" onclick="getGPS()">
+      <div class="loc-opt-icon">📍</div>
+      <div>
+        <div class="loc-opt-title">Use my location</div>
+        <div class="loc-opt-sub">Detect via GPS automatically</div>
+      </div>
+    </div>
+    <div class="loc-opt" onclick="document.getElementById('srch').focus();showDD('');">
+      <div class="loc-opt-icon">🏙️</div>
+      <div>
+        <div class="loc-opt-title">Enter city manually</div>
+        <div class="loc-opt-sub">Search any Indian city below</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="or-div">or type to search</div>
+
+  <div class="srch-wrap">
+    <span class="srch-icon">⌕</span>
+    <input id="srch" class="srch-input" placeholder="Delhi, Lucknow, Mumbai..." autocomplete="off"
+      oninput="filterCities()" onfocus="showDD(this.value.toLowerCase())"/>
+    <div class="city-dd" id="city-dd"></div>
+  </div>
+
+  <div class="gps-msg" id="gps-msg">
+    <div class="spinner"></div>
+    <span>Detecting your location...</span>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- HOME -->
+  <div class="screen active" id="s-home">
+    <div class="hdr">
+      <div class="hdr-brand">BreatheSafe</div>
+      <button class="hdr-loc" onclick="resetLoc()">
+        📍 <span id="hdr-city">—</span> <span style="font-size:10px">✕</span>
+      </button>
+    </div>
+
+    <div class="aqi-block">
+      <div class="aqi-loc-row">📍 <span id="aqi-area">—</span></div>
+      <div class="aqi-main">
+        <div class="aqi-num" id="aqi-num">—</div>
+        <div class="aqi-right">
+          <div class="aqi-lbl" id="aqi-lbl">—</div>
+          <div class="aqi-sub" id="aqi-sub">—</div>
+        </div>
+      </div>
+      <div class="aqi-segs" id="aqi-segs">
+        <div class="seg" style="background:#2d7a3a"></div>
+        <div class="seg" style="background:#8a6a00"></div>
+        <div class="seg" style="background:#b84a00"></div>
+        <div class="seg" style="background:#c0392b"></div>
+        <div class="seg" style="background:#7b2d8b"></div>
+        <div class="seg" style="background:#4a0a0a"></div>
+      </div>
+    </div>
+
+    <div class="chips" id="chips"></div>
+
+    <!-- MASK -->
+    <div class="sec">
+      <div class="sec-lbl">Mask Recommendation</div>
+      <div class="mask-card">
+        <div class="mask-top">
+          <div class="mask-head">
+            <div class="mask-name" id="mask-name">—</div>
+            <div class="mbadge" id="mask-badge">—</div>
+          </div>
+          <div class="mask-prot">
+            <div class="pcircle">
+              <div class="ppct" id="mask-pct">95%</div>
+              <div class="plbl">Filtered</div>
+            </div>
+            <div class="pdesc" id="mask-desc">—</div>
+          </div>
+          <div class="mask-bars">
+            <div class="mbar-row">
+              <div class="mbar-name">N95 / KN95</div>
+              <div class="mbar-track"><div class="mbar-fill" style="width:95%"></div></div>
+              <div class="mbar-val">95%</div>
+            </div>
+            <div class="mbar-row">
+              <div class="mbar-name">Surgical</div>
+              <div class="mbar-track"><div class="mbar-fill" style="width:65%;opacity:.45"></div></div>
+              <div class="mbar-val" style="opacity:.55">65%</div>
+            </div>
+            <div class="mbar-row">
+              <div class="mbar-name">Cloth / Cotton</div>
+              <div class="mbar-track"><div class="mbar-fill" style="width:20%;opacity:.25"></div></div>
+              <div class="mbar-val" style="opacity:.4">20%</div>
+            </div>
+          </div>
+        </div>
+        <div class="mask-alts">
+          <div class="malt">
+            <div class="malt-name">Surgical</div>
+            <div class="malt-pct">65%</div>
+            <div class="malt-note" id="surg-note">Some protection. Gaps reduce real-world effectiveness.</div>
+          </div>
+          <div class="malt">
+            <div class="malt-name">Cloth</div>
+            <div class="malt-pct">20%</div>
+            <div class="malt-note" id="cloth-note">Very limited PM2.5 protection. Better than nothing.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPOSURE TRACKER -->
+    <div class="sec">
+      <div class="sec-lbl">Outdoor Exposure</div>
+      <div class="tracker">
+        <div class="tracker-top">
+          <div>
+            <div class="t-time" id="t-time">00:00</div>
+            <div class="t-sub" id="t-sub">Not tracking</div>
+          </div>
+          <button class="tbtn" id="tbtn" onclick="toggleTrack()">
+            <div class="tdot"></div>
+            <span id="tbtn-lbl">Start</span>
+          </button>
+        </div>
+        <div class="doses">
+          <div class="drow"><div class="dname">PM2.5</div><div class="dtrack"><div class="dfill" id="d-pm25" style="width:0%;background:#c0392b"></div></div><div class="dpct" id="dp-pm25">0%</div></div>
+          <div class="drow"><div class="dname">PM10</div><div class="dtrack"><div class="dfill" id="d-pm10" style="width:0%;background:#b84a00"></div></div><div class="dpct" id="dp-pm10">0%</div></div>
+          <div class="drow"><div class="dname">NO₂</div><div class="dtrack"><div class="dfill" id="d-no2" style="width:0%;background:#8a6a00"></div></div><div class="dpct" id="dp-no2">0%</div></div>
+        </div>
+        <div class="exp-msg" id="exp-msg"></div>
+      </div>
+    </div>
+
+    <!-- BODY IMPACT -->
+    <div class="sec">
+      <div class="sec-lbl">Body Impact Right Now</div>
+      <div class="organs">
+        <div class="otile" id="ot-lung"><div class="oem">🫁</div><div class="oname">Lungs</div><div class="orisk" id="or-lung">—</div><div class="obar"><div class="obfill" id="ob-lung" style="width:0%;background:#c0392b"></div></div></div>
+        <div class="otile" id="ot-heart"><div class="oem">❤️</div><div class="oname">Heart</div><div class="orisk" id="or-heart">—</div><div class="obar"><div class="obfill" id="ob-heart" style="width:0%;background:#b84a00"></div></div></div>
+        <div class="otile" id="ot-brain"><div class="oem">🧠</div><div class="oname">Brain</div><div class="orisk" id="or-brain">—</div><div class="obar"><div class="obfill" id="ob-brain" style="width:0%;background:#8a6a00"></div></div></div>
+        <div class="otile" id="ot-eye"><div class="oem">👁️</div><div class="oname">Eyes</div><div class="orisk" id="or-eye">—</div><div class="obar"><div class="obfill" id="ob-eye" style="width:0%;background:#8a6a00"></div></div></div>
+      </div>
+    </div>
+
+    <!-- SAFE WINDOWS -->
+    <div class="sec">
+      <div class="sec-lbl">Best Time to Go Outside</div>
+      <div class="hrs-wrap">
+        <div class="hrs-chart" id="hrs-chart"></div>
+        <div class="btr">
+          <div class="btlbl">Best window today</div>
+          <div class="btval" id="best-win">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECOVERY -->
+  <div class="screen" id="s-recovery">
+    <div class="hdr">
+      <div class="hdr-brand">Recovery</div>
+      <div style="font-size:12px;color:var(--ink3)" id="rec-lbl">AQI —</div>
+    </div>
+    <div style="padding:0 20px 14px;font-size:13px;color:var(--ink3);line-height:1.55" id="rec-ctx">Based on current air quality, follow this protocol after outdoor exposure.</div>
+
+    <div class="sec">
+      <div class="sec-lbl">Immediate · Do Now</div>
+      <div class="card">
+        <div class="rstep"><div class="rnum">1</div><div><div class="rtitle">Nasal rinse + gargle</div><div class="rdesc">Rinse nostrils with clean water. Gargle warm salt water 30 sec. Removes PM2.5 particles settled in upper airways.</div><div class="rtag">3 min</div></div></div>
+        <div class="rstep"><div class="rnum">2</div><div><div class="rtitle">Steam inhalation</div><div class="rdesc">Steam for 5–7 min, add eucalyptus oil if available. Opens airways, clears deposited pollutants from bronchial passages.</div><div class="rtag">7–10 min</div></div></div>
+        <div class="rstep"><div class="rnum">3</div><div><div class="rtitle">Change clothes, wash face & hair</div><div class="rdesc">Pollution particles cling to fabric and skin. Shower if heavily exposed.</div><div class="rtag">Immediately</div></div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-lbl">Eat & Drink Today</div>
+      <div class="card">
+        <div class="rstep"><div class="rnum">☕</div><div><div class="rtitle">Turmeric-ginger kadha</div><div class="rdesc">Haldi + adrak + tulsi + kali mirch in boiled water. Reduces internal inflammation, helps detoxify. 2 cups today.</div></div></div>
+        <div class="rstep"><div class="rnum">🟠</div><div><div class="rtitle">Vitamin C foods</div><div class="rdesc">Amla, oranges, lemon water, guava. Antioxidants combat oxidative stress pollution causes in lungs and blood.</div></div></div>
+        <div class="rstep"><div class="rnum">🌿</div><div><div class="rtitle">Anti-inflammatory foods</div><div class="rdesc">Walnuts, flaxseeds, spinach, almonds. Omega-3s and Vitamin E reduce respiratory inflammation from PM2.5.</div></div></div>
+        <div class="rstep"><div class="rnum">💧</div><div><div class="rtitle">10 glasses of water</div><div class="rdesc">Pollution dehydrates and overworks kidneys. Add lemon for extra detox benefit.</div></div></div>
+        <div class="rstep"><div class="rnum">✕</div><div><div class="rtitle">Avoid today</div><div class="rdesc">Fried food, oily snacks, alcohol. These compound internal inflammation already caused by pollutants.</div></div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-lbl">Protect Your Home</div>
+      <div class="card">
+        <div class="crow"><div class="rico">🪟</div><div class="rbody"><div class="rtit">Close all windows</div><div class="rsub">Indoor AQI is 2–5x better than outdoor when sealed. Run air purifier if available.</div></div></div>
+        <div class="crow"><div class="rico">🌱</div><div class="rbody"><div class="rtit">Indoor plants that help</div><div class="rsub">Peace lily, snake plant, spider plant filter formaldehyde and benzene naturally.</div></div></div>
+        <div class="crow"><div class="rico">😮‍💨</div><div class="rbody"><div class="rtit">Deep belly breathing</div><div class="rsub">4-count slow breaths for 5 min. Improves lung clearance and lowers stress hormones elevated by pollution.</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="s-profile">
+    <div class="hdr">
+      <div class="hdr-brand">Profile</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-lbl">Location</div>
+      <div class="card">
+        <div class="crow">
+          <div class="rico">📍</div>
+          <div class="rbody"><div class="rtit" id="prof-city">—</div><div class="rsub">Current monitoring city</div></div>
+          <button onclick="resetLoc()" style="font-size:12px;color:var(--ink3);background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif">Change</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-lbl">Age Group</div>
+      <div class="card" id="age-grp">
+        <div class="crow popt sel" onclick="selOpt('age',this,'adult')"><div class="rico">🧑</div><div class="rbody"><div class="rtit">Adult (18–50)</div><div class="rsub">Standard risk baseline</div></div><div class="rval" id="chk-adult">✓</div></div>
+        <div class="crow popt" onclick="selOpt('age',this,'child')"><div class="rico">👶</div><div class="rbody"><div class="rtit">Child (under 12)</div><div class="rsub">2–3x higher risk</div></div><div class="rval" id="chk-child" style="display:none">✓</div></div>
+        <div class="crow popt" onclick="selOpt('age',this,'teen')"><div class="rico">🧒</div><div class="rbody"><div class="rtit">Teen (12–18)</div><div class="rsub">Elevated during lung development</div></div><div class="rval" id="chk-teen" style="display:none">✓</div></div>
+        <div class="crow popt" onclick="selOpt('age',this,'senior')"><div class="rico">👴</div><div class="rbody"><div class="rtit">Senior (50+)</div><div class="rsub">Higher cardiovascular risk</div></div><div class="rval" id="chk-senior" style="display:none">✓</div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-lbl">Health Conditions</div>
+      <div class="card">
+        <div class="crow" onclick="togCond(this,'asthma')"><div class="rico">🫁</div><div class="rbody"><div class="rtit">Asthma</div></div><div class="condbox" id="cb-asthma"></div></div>
+        <div class="crow" onclick="togCond(this,'heart')"><div class="rico">❤️</div><div class="rbody"><div class="rtit">Heart Disease</div></div><div class="condbox" id="cb-heart"></div></div>
+        <div class="crow" onclick="togCond(this,'pregnant')"><div class="rico">🤰</div><div class="rbody"><div class="rtit">Pregnant</div></div><div class="condbox" id="cb-pregnant"></div></div>
+        <div class="crow" onclick="togCond(this,'copd')"><div class="rico">😮‍💨</div><div class="rbody"><div class="rtit">COPD</div></div><div class="condbox" id="cb-copd"></div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-lbl">Activity Level Outside</div>
+      <div class="card" id="act-grp">
+        <div class="crow popt sel" onclick="selOpt('act',this,'walk')"><div class="rico">🚶</div><div class="rbody"><div class="rtit">Walking</div><div class="rsub">Normal breathing rate</div></div><div class="rval" id="chk-walk">✓</div></div>
+        <div class="crow popt" onclick="selOpt('act',this,'run')"><div class="rico">🏃</div><div class="rbody"><div class="rtit">Running / Cycling</div><div class="rsub">2× pollutant intake</div></div><div class="rval" id="chk-run" style="display:none">✓</div></div>
+        <div class="crow popt" onclick="selOpt('act',this,'labor')"><div class="rico">🏗️</div><div class="rbody"><div class="rtit">Hard Labor</div><div class="rsub">3× pollutant intake</div></div><div class="rval" id="chk-labor" style="display:none">✓</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div class="bnav">
+    <button class="nbtn active" onclick="sw('home',this)"><span class="ni">◉</span><span>Home</span></button>
+    <button class="nbtn" onclick="sw('recovery',this)"><span class="ni">✦</span><span>Recovery</span></button>
+    <button class="nbtn" onclick="sw('profile',this)"><span class="ni">◎</span><span>Profile</span></button>
+  </div>
+</div>
+
+<script>
+/* ── DATA ── */
+const CITIES = {
+  lucknow:   {label:'Lucknow, UP',    area:'Hazratganj',      aqi:287,pm25:142,pm10:210,no2:68},
+  delhi:     {label:'Delhi, NCR',      area:'Connaught Place', aqi:412,pm25:198,pm10:310,no2:95},
+  mumbai:    {label:'Mumbai, MH',      area:'Bandra West',     aqi:148,pm25:72,pm10:130,no2:45},
+  kanpur:    {label:'Kanpur, UP',      area:'Kakadeo',         aqi:340,pm25:165,pm10:255,no2:78},
+  patna:     {label:'Patna, BR',       area:'Patna City',      aqi:322,pm25:158,pm10:240,no2:72},
+  agra:      {label:'Agra, UP',        area:'Taj Ganj',        aqi:265,pm25:128,pm10:195,no2:58},
+  varanasi:  {label:'Varanasi, UP',    area:'Dashashwamedh',   aqi:298,pm25:146,pm10:220,no2:71},
+  pune:      {label:'Pune, MH',        area:'Shivajinagar',    aqi:132,pm25:65,pm10:112,no2:40},
+  ahmedabad: {label:'Ahmedabad, GJ',   area:'CG Road',         aqi:178,pm25:88,pm10:148,no2:52},
+  hyderabad: {label:'Hyderabad, TS',   area:'Hitech City',     aqi:115,pm25:55,pm10:98,no2:36},
+  kolkata:   {label:'Kolkata, WB',     area:'Park Street',     aqi:195,pm25:96,pm10:162,no2:61},
+  chennai:   {label:'Chennai, TN',     area:'Anna Nagar',      aqi:88,pm25:43,pm10:78,no2:28},
+  jaipur:    {label:'Jaipur, RJ',      area:'C-Scheme',        aqi:220,pm25:108,pm10:178,no2:64},
+  surat:     {label:'Surat, GJ',       area:'Adajan',          aqi:160,pm25:79,pm10:135,no2:48},
+  bhopal:    {label:'Bhopal, MP',      area:'MP Nagar',        aqi:185,pm25:91,pm10:152,no2:55},
+  nagpur:    {label:'Nagpur, MH',      area:'Dharampeth',      aqi:143,pm25:70,pm10:122,no2:43},
+  noida:     {label:'Noida, UP',       area:'Sector 62',       aqi:368,pm25:178,pm10:278,no2:88},
+  ghaziabad: {label:'Ghaziabad, UP',   area:'Indirapuram',     aqi:395,pm25:192,pm10:295,no2:92},
+  faridabad: {label:'Faridabad, HR',   area:'NIT',             aqi:310,pm25:152,pm10:235,no2:75},
+  gurugram:  {label:'Gurugram, HR',    area:'Cyber City',      aqi:285,pm25:138,pm10:208,no2:67},
+};
+
+const CITY_COORDS = {
+  lucknow:[26.85,80.95],delhi:[28.61,77.21],mumbai:[19.08,72.88],kanpur:[26.46,80.35],
+  patna:[25.59,85.14],agra:[27.18,78.01],varanasi:[25.32,83.00],pune:[18.52,73.86],
+  ahmedabad:[23.02,72.57],hyderabad:[17.39,78.47],kolkata:[22.57,88.36],chennai:[13.09,80.27],
+  jaipur:[26.91,75.79],surat:[21.17,72.83],bhopal:[23.26,77.40],nagpur:[21.15,79.09],
+  noida:[28.54,77.34],ghaziabad:[28.67,77.45],faridabad:[28.41,77.31],gurugram:[28.46,77.03],
+};
+
+const H_BASE = [320,305,285,270,260,268,325,390,400,365,335,302,280,262,252,242,258,295,338,375,388,368,345,328];
+
+function aqiMeta(v) {
+  if(v<=50)  return {color:'#2d7a3a',label:'Good',            sub:'Safe for all. No precautions needed.',seg:0};
+  if(v<=100) return {color:'#8a6a00',label:'Moderate',        sub:'Acceptable. Sensitive groups take care.',seg:1};
+  if(v<=150) return {color:'#b84a00',label:'Unhealthy (Sensitive)',sub:'Limit prolonged outdoor activity.',seg:2};
+  if(v<=200) return {color:'#c0392b',label:'Unhealthy',       sub:'Everyone may experience health effects.',seg:3};
+  if(v<=300) return {color:'#7b2d8b',label:'Very Unhealthy',  sub:'Health alert — serious effects for all.',seg:4};
+  return      {color:'#4a0a0a',label:'Hazardous',             sub:'Emergency. Stay indoors immediately.',seg:5};
+}
+
+function maskRec(aqi) {
+  if(aqi<=50)  return {name:'No mask needed', badge:'Clean Air',badgeCls:'b-best', pct:'0%', desc:'Air quality is clean. No mask required for healthy individuals today.'};
+  if(aqi<=100) return {name:'Surgical or better', badge:'Optional', badgeCls:'b-ok', pct:'65%', desc:'Surgical masks offer adequate protection. N95 recommended for asthmatics or heart patients.'};
+  if(aqi<=150) return {name:'N95 / KN95 recommended', badge:'Recommended', badgeCls:'b-ok', pct:'95%', desc:'N95 blocks 95% of PM2.5 ≥0.3µm. Cuts your effective AQI exposure by up to 14x (NIH 2021). Essential for sensitive groups.'};
+  if(aqi<=300) return {name:'N95 / KN95 essential', badge:'Essential', badgeCls:'b-crit', pct:'95%', desc:'At this AQI, cloth and surgical masks are insufficient. N95 reduces hospitalisation risk by 22–39% (NIH). Wear one anytime you step out.'};
+  return         {name:'N95 + minimize exposure', badge:'Critical', badgeCls:'b-crit', pct:'95%', desc:'Hazardous conditions. Even with N95, keep outdoor time under 20 minutes. Double-masking further reduces exposure.'};
+}
+
+/* ── SEARCH ── */
+let curCity = null;
+const profile = {age:'adult', conds:[], act:'walk'};
+
+function filterCities() { showDD(document.getElementById('srch').value.toLowerCase()); }
+
+function showDD(q='') {
+  const dd = document.getElementById('city-dd');
+  const all = Object.entries(CITIES);
+  const matches = q
+    ? all.filter(([k,v]) => v.label.toLowerCase().includes(q) || k.includes(q)).slice(0,9)
+    : all.slice(0,9);
+  if(!matches.length){dd.classList.remove('open');return;}
+  dd.innerHTML = matches.map(([k,v])=>{
+    const m=aqiMeta(v.aqi);
+    return `<div class="city-row" onmousedown="pickCity('${k}')">${v.label}<span class="city-aqi" style="color:${m.color}">AQI ${v.aqi}</span></div>`;
+  }).join('');
+  dd.classList.add('open');
+}
+
+function pickCity(key) {
+  curCity=key;
+  document.getElementById('city-dd').classList.remove('open');
+  document.getElementById('srch').value = CITIES[key].label;
+  launch(CITIES[key]);
+}
+
+document.addEventListener('click',e=>{if(!e.target.closest('.srch-wrap'))document.getElementById('city-dd').classList.remove('open');});
+document.getElementById('srch').addEventListener('blur',()=>setTimeout(()=>document.getElementById('city-dd').classList.remove('open'),300));
+document.getElementById('srch').addEventListener('focus',()=>showDD(document.getElementById('srch').value.toLowerCase()));
+
+/* ── GPS ── */
+function getGPS(){
+  const msg=document.getElementById('gps-msg');
+  msg.style.display='flex';
+  if(!navigator.geolocation){msg.innerHTML='<span style="color:var(--ink3)">GPS unavailable. Please search manually.</span>';return;}
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const lat=pos.coords.latitude,lng=pos.coords.longitude;
+    let best='delhi',bestD=999;
+    Object.entries(CITY_COORDS).forEach(([k,[clat,clng]])=>{
+      const d=Math.sqrt((lat-clat)**2+(lng-clng)**2);
+      if(d<bestD){bestD=d;best=k;}
+    });
+    curCity=best; launch(CITIES[best]);
+  },()=>{msg.innerHTML='<span style="color:var(--ink3)">Could not get location. Please search below.</span>';});
+}
+
+function resetLoc(){
+  clearInterval(tInt); tracking=false; tSecs=0;
+  document.getElementById('loc-screen').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('gps-msg').style.display='none';
+  document.getElementById('srch').value='';
+}
+
+/* ── LAUNCH ── */
+function launch(city){
+  document.getElementById('loc-screen').style.display='none';
+  const app=document.getElementById('app');
+  app.style.display='block'; app.classList.add('fadein');
+  populate(city);
+}
+
+function populate(city){
+  const {aqi,pm25,pm10,no2,label,area}=city;
+  const m=aqiMeta(aqi);
+
+  // Header + profile
+  document.getElementById('hdr-city').textContent=label.split(',')[0];
+  document.getElementById('prof-city').textContent=label;
+
+  // AQI block
+  document.getElementById('aqi-area').textContent=area+' · '+label;
+  document.getElementById('aqi-num').textContent=aqi;
+  document.getElementById('aqi-lbl').textContent=m.label;
+  document.getElementById('aqi-sub').textContent=m.sub;
+  document.querySelectorAll('.seg').forEach((s,i)=>s.classList.toggle('lit',i===m.seg));
+
+  // Chips
+  document.getElementById('chips').innerHTML=[
+    {n:'PM2.5',v:pm25,safe:25},{n:'PM10',v:pm10,safe:50},{n:'NO₂',v:no2,safe:25},{n:'AQI',v:aqi,safe:100}
+  ].map(p=>{
+    const c=p.v>p.safe*2?'#c0392b':p.v>p.safe?'#b84a00':'#2d7a3a';
+    return `<div class="chip"><div class="cdot" style="background:${c}"></div>${p.n} ${p.v}</div>`;
+  }).join('');
+
+  // Mask
+  const mr=maskRec(aqi);
+  document.getElementById('mask-name').textContent=mr.name;
+  const mb=document.getElementById('mask-badge');
+  mb.textContent=mr.badge; mb.className='mbadge '+mr.badgeCls;
+  document.getElementById('mask-pct').textContent=mr.pct;
+  document.getElementById('mask-desc').textContent=mr.desc;
+  document.getElementById('surg-note').textContent=`Effective AQI with surgical: ~${Math.round(aqi*0.35)}. Gaps around edges limit protection.`;
+  document.getElementById('cloth-note').textContent=`Effective AQI with cloth: ~${Math.round(aqi*0.80)}. Very limited PM2.5 barrier.`;
+
+  // Organs
+  const lv=Math.min(aqi/400,1), hv=Math.min(aqi/500,1), bv=Math.min(aqi/700,1), ev=Math.min(aqi/350,1);
+  const lbl=v=>v>0.8?'High Risk':v>0.55?'Elevated':v>0.35?'Moderate':'Low';
+  const cls=v=>v>0.7?'rh':v>0.45?'rm':'';
+  const col=v=>v>0.7?'#c0392b':v>0.5?'#b84a00':'#8a6a00';
+  [['lung',lv],['heart',hv],['brain',bv],['eye',ev]].forEach(([k,v])=>{
+    document.getElementById('ot-'+k).className='otile '+cls(v);
+    document.getElementById('or-'+k).textContent=lbl(v);
+    document.getElementById('ob-'+k).style.cssText=`width:${v*100}%;background:${col(v)}`;
+  });
+
+  // Hours chart
+  const now=new Date().getHours();
+  const factor=aqi/300;
+  const chart=document.getElementById('hrs-chart');
+  chart.innerHTML='';
+  const hrs=[];
+  for(let h=0;h<24;h+=2){const v=Math.round(H_BASE[h]*factor);hrs.push({h,v});}
+  const maxV=Math.max(...hrs.map(x=>x.v));
+  let bestH=hrs.reduce((a,b)=>b.v<a.v?b:a);
+  hrs.forEach(({h,v})=>{
+    const pct=v/maxV, bh=Math.max(pct*50,3);
+    const meta=aqiMeta(v), cur=h<=now&&now<h+2;
+    const lbl2=h===0?'12a':h<12?h+'a':h===12?'12p':(h-12)+'p';
+    const col=document.createElement('div');
+    col.className='hcol';
+    col.innerHTML=`<div class="hbar${cur?' now':''}" style="height:${bh}px;background:${meta.color}" title="~AQI ${v}"></div><div class="hlbl">${lbl2}</div>`;
+    chart.appendChild(col);
+  });
+  const bh2=bestH.h;
+  const f=h=>h===0?'12 AM':h<12?h+' AM':h===12?'12 PM':(h-12)+' PM';
+  document.getElementById('best-win').textContent=f(bh2)+' – '+f(bh2+2);
+
+  // Recovery
+  document.getElementById('rec-lbl').textContent='AQI '+aqi;
+  const sev=aqi>300?'hazardous':aqi>200?'very unhealthy':aqi>150?'unhealthy':aqi>100?'moderate':'low';
+  document.getElementById('rec-ctx').textContent=`Air quality is currently ${sev} (AQI ${aqi}). Follow this protocol after any outdoor exposure to reduce health impact.`;
+}
+
+/* ── TRACKER ── */
+let tracking=false, tSecs=0, tInt=null;
+function toggleTrack(){
+  if(!tracking){
+    tracking=true;
+    document.getElementById('tbtn').classList.add('on');
+    document.getElementById('tbtn-lbl').textContent='Stop';
+    document.getElementById('t-time').classList.add('run');
+    document.getElementById('t-sub').textContent='Tracking...';
+    tInt=setInterval(()=>{tSecs++;updTimer();updDose();chkAlert();},1000);
+  } else {
+    tracking=false;
+    clearInterval(tInt);
+    document.getElementById('tbtn').classList.remove('on');
+    document.getElementById('tbtn-lbl').textContent='Start';
+    document.getElementById('t-time').classList.remove('run');
+    document.getElementById('t-sub').textContent=`Logged ${fmt(tSecs)}`;
+  }
+}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function updTimer(){document.getElementById('t-time').textContent=fmt(tSecs);}
+function updDose(){
+  if(!curCity)return;
+  const c=CITIES[curCity], mins=tSecs/60;
+  const act=profile.act==='run'?2:profile.act==='labor'?3:1;
+  const br=0.5*act;
+  const p25=Math.min(c.pm25*mins*br/(25*24*60*0.5)*100,100);
+  const p10=Math.min(c.pm10*mins*br/(50*24*60*0.5)*100,100);
+  const n2=Math.min(c.no2*mins*br/(25*24*60*0.5)*100,100);
+  setDose('pm25',p25);setDose('pm10',p10);setDose('no2',n2);
+}
+function setDose(k,pct){
+  const f=Math.round(pct);
+  const el=document.getElementById('d-'+k);
+  el.style.width=f+'%';
+  el.style.background=pct>75?'#c0392b':pct>45?'#b84a00':'#8a6a00';
+  document.getElementById('dp-'+k).textContent=f+'%';
+}
+function chkAlert(){
+  const mins=tSecs/60, aqi=curCity?CITIES[curCity].aqi:0;
+  const el=document.getElementById('exp-msg');
+  let msg='',cls='';
+  if(mins>=60&&aqi>300){msg='🚨 1+ hour at hazardous levels. Go indoors now and follow recovery protocol.';cls='danger';}
+  else if(mins>=30&&aqi>200){msg='⚠️ 30 min at high AQI — safe daily PM2.5 dose likely exceeded. Head indoors soon.';cls='warn';}
+  else if(mins>=15&&aqi>150){msg='Sensitive groups should consider going indoors now.';cls='warn';}
+  el.textContent=msg;
+  el.className='exp-msg '+(msg?'show '+cls:'');
+}
+
+/* ── PROFILE ── */
+const AGE_KEYS=['adult','child','teen','senior'];
+const ACT_KEYS=['walk','run','labor'];
+
+function selOpt(grp,el,val){
+  const keys=grp==='age'?AGE_KEYS:ACT_KEYS;
+  keys.forEach(k=>{
+    const e=document.getElementById('chk-'+k);
+    if(e){e.style.display='none';}
+  });
+  const rows=document.getElementById(grp+'-grp').querySelectorAll('.popt');
+  rows.forEach(r=>r.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('chk-'+val).style.display='';
+  if(grp==='age')profile.age=val; else profile.act=val;
+}
+
+function togCond(row,cond){
+  const box=document.getElementById('cb-'+cond);
+  const idx=profile.conds.indexOf(cond);
+  if(idx>-1){profile.conds.splice(idx,1);box.classList.remove('checked');box.textContent='';}
+  else{profile.conds.push(cond);box.classList.add('checked');box.textContent='✓';}
+}
+
+/* ── NAV ── */
+function sw(name,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nbtn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('s-'+name).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>
